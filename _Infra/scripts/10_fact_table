@@ -1,0 +1,42 @@
+do $$
+begin
+	begin
+		drop table if exists fact_purchases;
+		drop sequence if exists seq_fact_purchases;
+	end; 
+
+	begin
+		create sequence seq_fact_purchases;
+		comment on sequence seq_fact_purchases is 'Последовательность для таблицы fact_purchases';
+	
+		create table fact_purchases(
+			id bigint primary key default nextval('public.seq_fact_purchases'),
+		    product_id bigint not null,
+		    range_id bigint not null,
+		    category_id bigint not null,
+		    vendor_id bigint not null,
+		    quantity numeric not null,
+		    amount numeric not null,
+		    date_add timestamp default now(),
+		    time_code int not null);
+	
+		comment on table fact_purchases is 'Факт закупки';
+		comment on column fact_purchases.id is 'Код';
+		comment on column fact_purchases.product_id is 'Код номенклатуры';
+		comment on column fact_purchases.range_id is 'Код единицы измерения';
+		comment on column fact_purchases.category_id is 'Код группы номенклатуры';
+		comment on column fact_purchases.vendor_id is 'Код поставщика';
+		comment on column fact_purchases.quantity is 'Количество';
+		comment on column fact_purchases.amount is 'Сумма';
+		comment on column fact_purchases.date_add is 'Дата вставки';
+		comment on column fact_purchases.time_code is 'Код временного отрезка';
+	end;
+
+	begin
+		alter table fact_purchases add constraint fk_fact_purchases_product foreign key (product_id) references dim_products(id);
+		alter table fact_purchases add constraint fk_fact_purchases_range foreign key (range_id) references dim_ranges(id);
+		alter table fact_purchases add constraint fk_fact_purchases_category foreign key (category_id) references dim_categories(id);
+		alter table fact_purchases add constraint fk_fact_purchases_vendor foreign key (vendor_id) references dim_vendors(id);
+		alter table dim_time add constraint uq_dim_time_time_id unique (time_id);	
+		end;
+end $$;
