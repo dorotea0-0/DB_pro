@@ -1,0 +1,80 @@
+do $$
+begin
+
+begin
+    drop table if exists fact_sales cascade;
+    drop sequence if exists seq_fact_sales cascade;
+    drop table if exists fact_personnel cascade;
+    drop sequence if exists seq_fact_personnel cascade;
+end;
+begin
+    create SEQUENCE seq_fact_sales;
+    comment on sequence seq_fact_sales is 'Последовательность для таблицы fact_sales';
+
+    create table fact_sales
+    (
+        id bigint primary key DEFAULT nextval('public.seq_fact_sales'),
+        time_id int not null,
+        company_id bigint,
+        storage_id bigint not null,
+        product_id bigint not null,
+        range_id bigint not null,
+        ticket_number varchar(50),
+        operation_type text,
+        quantity numeric(18,4) not null,
+        price numeric(18,2),
+        amount numeric(18,2) not null,
+        date_add timestamp default now()
+    );
+
+    comment on table fact_sales is 'Факт: продажи';
+    comment on column public.fact_sales.id is 'Внутренний код';
+    comment on column public.fact_sales.time_id is 'Код временной отметки (ГГГГММДД)';
+    comment on column public.fact_sales.company_id is 'Код организации';
+    comment on column public.fact_sales.storage_id is 'Код склада';
+    comment on column public.fact_sales.product_id is 'Код продукции';
+    comment on column public.fact_sales.range_id is 'Код единицы измерения';
+    comment on column public.fact_sales.ticket_number is 'Номер чека';
+    comment on column public.fact_sales.operation_type is 'Тип операции (Продажа/Возврат)';
+    comment on column public.fact_sales.quantity is 'Количество';
+    comment on column public.fact_sales.price is 'Цена';
+    comment on column public.fact_sales.amount is 'Сумма';
+    comment on column public.fact_sales.date_add is 'Дата добавления';
+end;
+
+begin
+    create SEQUENCE seq_fact_personnel;
+    comment on sequence seq_fact_personnel is 'Последовательность для таблицы fact_personnel';
+
+    create table fact_personnel
+    (
+        id bigint primary key DEFAULT nextval('public.seq_fact_personnel'),
+        time_id int not null,
+        person_id bigint not null,
+        start_time time,
+        stop_time time,
+        worked_seconds bigint,
+        date_add timestamp default now()
+    );
+
+    comment on table fact_personnel is 'Факт: персонал (рабочие смены)';
+    comment on column public.fact_personnel.id is 'Внутренний код';
+    comment on column public.fact_personnel.time_id is 'Код временной отметки (ГГГГММДД)';
+    comment on column public.fact_personnel.person_id is 'Код сотрудника';
+    comment on column public.fact_personnel.start_time is 'Начало смены';
+    comment on column public.fact_personnel.stop_time is 'Конец смены';
+    comment on column public.fact_personnel.worked_seconds is 'Отработано секунд';
+    comment on column public.fact_personnel.date_add is 'Дата добавления';
+end;
+
+begin
+    alter table fact_sales add constraint fk_fact_sales_time foreign key (time_id) references dim_time(time_id);
+    alter table fact_sales add constraint fk_fact_sales_company foreign key (company_id) references dim_vendors(external_id);
+    alter table fact_sales add constraint fk_fact_sales_storage foreign key (storage_id) references dim_storages(external_id);
+    alter table fact_sales add constraint fk_fact_sales_product foreign key (product_id) references dim_products(external_id);
+    alter table fact_sales add constraint fk_fact_sales_range foreign key (range_id) references dim_ranges(external_id);
+    alter table fact_personnel add constraint fk_fact_personnel_time foreign key (time_id) references dim_time(time_id);
+    alter table fact_personnel add constraint fk_fact_personnel_person foreign key (person_id) references dim_personnel(external_id);
+end;
+
+end $$;
